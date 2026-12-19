@@ -1,7 +1,15 @@
+# Node.js dependencies
+node_modules/
+
+# Python environments
 venv/
 __pycache__/
 *.pyc
+
+# Environment variables
 .env
 .env.*
 !.env.example
-services/course-catalog/node_modules/
+
+# Logs
+*.log
