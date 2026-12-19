@@ -1,0 +1,90 @@
+name: learnsphere-compose
+
+services:
+
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+
+    volumes:
+      - mongo_data:/data/db
+
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "db.adminCommand({ ping: 1 }).ok"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: learnsphere
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: learnsphere
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "pg_isready -U learnsphere -d learnsphere"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  course-catalog:
+    build:
+      context: ./services/course-catalog
+
+    restart: unless-stopped
+
+    environment:
+      PORT: 9101
+      MONGO_URI: mongodb://mongodb:27017/learnsphere
+
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  learning-path:
+    build:
+      context: ./services/learning-path
+
+    restart: unless-stopped
+
+    environment:
+      DATABASE_URL: postgresql+psycopg2://learnsphere:${POSTGRES_PASSWORD}@postgres:5432/learnsphere
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api-gateway:
+    build:
+      context: ./services/api-gateway
+
+    restart: unless-stopped
+
+    ports:
+      - "4001:4000"
+
+    environment:
+      PORT: 4000
+      COURSE_SERVICE_URL: http://course-catalog:9101
+      LEARNING_SERVICE_URL: http://learning-path:9102
+
+    depends_on:
+      - course-catalog
+      - learning-path
+
+volumes:
+  mongo_data:
+  postgres_data:

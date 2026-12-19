@@ -1,15 +1,6 @@
-# Node.js dependencies
-node_modules/
-
-# Python environments
-venv/
-__pycache__/
-*.pyc
-
-# Environment variables
 .env
 .env.*
 !.env.example
-
-# Logs
-*.log
+node_modules/
+venv/
+__pycache__/
